@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (CLI + core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCEV_BUILD_GUI=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows (CLI + GUI)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up w64devkit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '2.12.1'
+          $url = "https://github.com/skeeto/w64devkit/releases/download/v$version/w64devkit-x64-$version.7z.exe"
+          $archive = Join-Path $env:RUNNER_TEMP "w64devkit-$version.exe"
+          $dest = Join-Path $env:RUNNER_TEMP 'w64devkit'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Start-Process -FilePath $archive -ArgumentList @("-o$dest", '-y') -Wait
+          $bin = Join-Path $dest 'w64devkit\bin'
+          if (-not (Test-Path (Join-Path $bin 'g++.exe'))) {
+            throw "w64devkit extraction failed: $bin"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+          & (Join-Path $bin 'g++.exe') --version | Select-Object -First 1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DCMAKE_RC_COMPILER=windres
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Upload executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChoiceEvangelion-windows
+          path: |
+            build/bin/ChoiceEvangelion.exe
+            build/bin/cev.exe

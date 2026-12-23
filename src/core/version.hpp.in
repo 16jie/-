@@ -1,0 +1,16 @@
+#pragma once
+
+// 本文件由 CMake 根据 project(VERSION ...) 生成，请不要直接修改构建目录中的副本。
+namespace cev::version {
+
+inline constexpr char kAppName[] = "选择困难症患者福音战士";
+inline constexpr wchar_t kAppNameW[] = L"选择困难症患者福音战士";
+
+// 例如 "0.1"；面向用户显示时在前面加 "v"。
+inline constexpr char kVersion[] = "@PROJECT_VERSION@";
+inline constexpr wchar_t kVersionW[] = L"@PROJECT_VERSION@";
+
+// 便于 GitHub Actions 或其他工具直接读取。
+inline constexpr char kRepository[] = "ChoiceEvangelion";
+
+}  // namespace cev::version

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>选择困难症患者福音战士</title>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6e4cc9"/>
+      <stop offset="1" stop-color="#3a2770"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="14" y="14" width="228" height="228" rx="56" fill="url(#background)"/>
+
+  <g transform="translate(128 128) rotate(10)">
+    <rect x="-69" y="-66" width="143" height="143" rx="30" fill="#0f0923" fill-opacity="0.27"/>
+    <rect x="-72" y="-72" width="144" height="144" rx="30" fill="#ffffff"/>
+    <circle cx="-36" cy="-36" r="14" fill="#5b3daf"/>
+    <circle cx="0" cy="0" r="14" fill="#7cff6b"/>
+    <circle cx="36" cy="36" r="14" fill="#5b3daf"/>
+  </g>
+</svg>

@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  windows-release:
+    name: Build installer and create release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up w64devkit
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '2.12.1'
+          $url = "https://github.com/skeeto/w64devkit/releases/download/v$version/w64devkit-x64-$version.7z.exe"
+          $archive = Join-Path $env:RUNNER_TEMP "w64devkit-$version.exe"
+          $dest = Join-Path $env:RUNNER_TEMP 'w64devkit'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Start-Process -FilePath $archive -ArgumentList @("-o$dest", '-y') -Wait
+          $bin = Join-Path $dest 'w64devkit\bin'
+          if (-not (Test-Path (Join-Path $bin 'g++.exe'))) {
+            throw "w64devkit extraction failed: $bin"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+          & (Join-Path $bin 'g++.exe') --version | Select-Object -First 1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DCMAKE_RC_COMPILER=windres
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Install Inno Setup 6.4.3
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_4_3/innosetup-6.4.3.exe'
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-6.4.3.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-') -Wait
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler not found: $iscc"
+          }
+          "ISCC=$iscc"
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1 -IsccPath 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if ($LASTEXITCODE -ne 0) { throw "Packaging failed with exit code $LASTEXITCODE." }
+          $setup = Get-ChildItem -Path dist -Filter 'ChoiceEvangelion-v*-Setup.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($null -eq $setup) { throw 'Installer output not found.' }
+          "SETUP=$($setup.FullName)"
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          $setup = Get-ChildItem -Path dist -Filter 'ChoiceEvangelion-v*-Setup.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($null -eq $setup) { throw 'Installer output not found.' }
+          gh release create $tag $setup.FullName --title "选择困难症患者福音战士 $tag" --generate-notes

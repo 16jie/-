@@ -1,0 +1,29 @@
+# CMake / 构建产物
+/build/
+/out/
+/dist/
+/CMakeUserPresets.json
+
+# 本地便携工具链和临时验证文件
+/.tools/
+
+# IDE 与编辑器
+/.vs/
+/.vscode/
+*.user
+*.suo
+*.VC.db
+
+# 编译中间文件
+*.obj
+*.o
+*.a
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.log
+
+# 可执行文件不纳入版本库；发布时由 CI/本地打包生成
+*.exe
+*.dll
